@@ -1,0 +1,9 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@
+ add_library(embeddedvoice
+     src/ev_sdk.c
+     src/ev_tts.c
+     src/ev_stt.c
++    src/ev_audio.c
+ )
