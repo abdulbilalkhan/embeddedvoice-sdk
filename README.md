@@ -1,47 +1,50 @@
 # EmbeddedVoice SDK
 
-A portable C11 voice SDK foundation for RTOS-based Soundbox, POS and IoT devices.
+Portable voice infrastructure for POS terminals, payment Soundboxes and embedded products.
 
-## Status
+## Development status
 
-**Stage 1 – API and core foundation (starter implementation).**
+**Modernization in progress on `feat/cross-platform-engine-adapters`.** The portable C11 core, PCM16 audio contract, FreeRTOS primitive adapter and initial engine-selection layer are under active development. This branch is not yet a production release. The `main` branch is intentionally unchanged.
 
-This repository currently defines the SDK's public interfaces and a small core implementation. It does **not** yet include audio drivers, speech engines, a FreeRTOS adapter, or production hardware validation.
+## Targets
 
-## Design goals
+- Android POS: Kotlin/Java library integration and native C core.
+- FreeRTOS: ESP-IDF and MCU firmware integrations.
+- Zephyr RTOS: device/codec integration through Zephyr drivers.
+- Azure RTOS / ThreadX: native RTOS synchronization and task integration.
+- Embedded Linux: ALSA/PulseAudio or board-vendor audio HAL.
+- Other RTOSes: implement the small platform-port contract; the core remains RTOS-independent.
 
-- Portable C11 core with no direct RTOS dependency.
-- Pluggable TTS and STT backends.
-- Offline and online engines can be integrated behind the same backend contracts.
-- Explicit platform hooks for logging and time.
-- Small, statically allocated core context; no heap allocation in the Stage 1 core.
+An RTOS kernel does not automatically provide a speech engine. Neural TTS/STT generally requires a capable application processor, DSP/NPU or network connection. Tiny MCUs should use prerecorded prompts, compact command/keyword models, or a companion processor.
 
-## Build and test
+## Build and test (portable host core)
 
 ```sh
-cmake -S . -B build
-cmake --build build
+cmake -S . -B build -DEV_BUILD_TESTS=ON
+cmake --build build --parallel
 ctest --test-dir build --output-on-failure
 ```
 
-A C compiler and CMake 3.16+ are required.
+C11 and CMake 3.16+ are required. Optional platform adapters are built only in their native SDK/toolchain environments.
 
-## Current API surface
+## Core API
 
-- SDK initialization and shutdown
-- TTS backend registration and speak/stop requests
-- STT backend registration and start/stop requests
-- Backend-to-application event delivery
-- Backend-to-application recognized-text delivery
+- `ev_init()` / `ev_deinit()`
+- TTS and STT backend contracts
+- PCM16 input/output device abstraction
+- Runtime engine registration and online/offline preference with fallback
+- Event and recognition callbacks
 
-The backend implementations are supplied by the platform/product integration.
+See [architecture](docs/ARCHITECTURE.md), [platform support](docs/PLATFORM_SUPPORT.md), [engine integration](docs/ENGINE_ADAPTERS.md), and [POS/Soundbox integration](docs/POS_SOUNDBOX.md).
 
-## Integration boundary
+## Engine strategy
 
-The SDK core does not own microphone or speaker hardware. A product integration must provide audio capture/playback, scheduling, synchronization, and the selected speech engine. These are planned for later stages.
+The SDK provides stable adapter contracts rather than forcing a single vendor. Candidate integrations include Android TextToSpeech, sherpa-onnx (offline ASR/TTS/VAD/enhancement), Vosk (offline ASR), Piper (offline TTS), and HTTPS cloud speech services. Third-party engines remain optional dependencies and must pass license, target-architecture, memory and latency reviews before being advertised as supported.
+
+## Safety and reliability
+
+Never block payment authorization or transaction-state threads on speech generation. Queue announcements asynchronously, bound queue and buffer sizes, prioritize payment confirmations, and provide prerecorded fallback prompts. Avoid transmitting cardholder data, PINs, authentication secrets or full transaction payloads to speech providers.
 
 ## Licensing
 
-The intended commercial model is dual licensing. Do not distribute this starter repository commercially until the licensing terms, contributor ownership, and third-party dependency licenses have been reviewed. See `COMMERCIAL-LICENSE-TEMPLATE.md`.
-
-The repository's source files are not accompanied by the full GPL license text in this starter package. Choose and add the final license files only after the licensing model is legally confirmed.
+Review `COMMERCIAL-LICENSE-TEMPLATE.md` and every third-party engine/model license before redistribution. The template is not a legal agreement.
