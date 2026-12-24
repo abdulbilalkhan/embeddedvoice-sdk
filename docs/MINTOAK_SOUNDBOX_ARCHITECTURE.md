@@ -46,7 +46,7 @@ Only the bottom adapters should know vendor SDK types. The common core must not 
 - Mutex/critical-section abstraction, bounded queue, event wait, monotonic clock and worker/task notification.
 - No callback or state mutation from ISR context unless an API explicitly documents ISR safety.
 - All shared state protected; callbacks invoked outside internal locks.
-- ThreadX and OSI adapters first, then FreeRTOS and Zephyr. OSI API details must be supplied by the actual Walnut SDK; do not guess its function names.
+- Walnut OSI adapter can be implemented first because the supplied reference confirms public mutex, semaphore, message queue, timer, work-queue and tick APIs in `components/inc/osi_api.h`. ToneTag's public facade exposes task create/delete/sleep but not public mutex/semaphore/queue/tick primitives; do not use undocumented `ql_rtos_*` symbols until ToneTag supplies headers and ABI guarantees. Add FreeRTOS and Zephyr adapters after these first two target integrations.
 
 ### B. Audio and DMA
 - DMA-capable aligned static buffer pools; explicit acquire/submit/complete/release ownership.
