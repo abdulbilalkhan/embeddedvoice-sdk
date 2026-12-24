@@ -1,0 +1,22 @@
+name: Mintoak soundbox core CI
+
+on:
+  push:
+    branches: [feat/mintoak-soundbox-voice-core]
+  pull_request:
+    branches: [main]
+
+jobs:
+  host-build:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        compiler: [gcc, clang]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: cmake -S . -B build -DCMAKE_C_COMPILER=${{ matrix.compiler }} -DEV_BUILD_TESTS=ON
+      - name: Build
+        run: cmake --build build --parallel
+      - name: Test
+        run: ctest --test-dir build --output-on-failure
