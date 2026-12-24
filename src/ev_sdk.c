@@ -1,4 +1,5 @@
 #include "ev_internal.h"
+#include "ev_engine.h"
 
 #include <string.h>
 
@@ -27,6 +28,7 @@ ev_status_t ev_init(const ev_config_t *config)
     }
 
     memset(&g_ev_context, 0, sizeof(g_ev_context));
+    ev_engine_reset();
     g_ev_context.config = *config;
     g_ev_context.initialized = true;
     ev_log(EV_LOG_INFO, "EmbeddedVoice initialized");
@@ -39,6 +41,7 @@ ev_status_t ev_deinit(void)
         return EV_STATUS_NOT_INITIALIZED;
     }
 
+    ev_engine_reset();
     memset(&g_ev_context, 0, sizeof(g_ev_context));
     return EV_STATUS_OK;
 }
@@ -50,7 +53,7 @@ bool ev_is_initialized(void)
 
 const char *ev_version_string(void)
 {
-    return "0.1.0";
+    return "0.2.0";
 }
 
 ev_status_t ev_backend_deliver_event(const ev_event_t *event)
