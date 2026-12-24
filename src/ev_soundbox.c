@@ -12,6 +12,26 @@ static void queue_unlock(ev_announce_queue_t *q)
     if (q->config.unlock != NULL) q->config.unlock(q->config.lock_context);
 }
 
+static void insert_locked(ev_announce_queue_t *q,
+                          const ev_announcement_t *item,
+                          uint32_t sequence)
+{
+    uint32_t i, pos = q->count;
+    for (i = 0u; i < q->count; ++i) {
+        if (item->priority > q->entries[i].priority) {
+            pos = i;
+            break;
+        }
+    }
+    for (i = q->count; i > pos; --i) {
+        q->entries[i] = q->entries[i - 1u];
+        q->sequence[i] = q->sequence[i - 1u];
+    }
+    q->entries[pos] = *item;
+    q->sequence[pos] = sequence;
+    ++q->count;
+}
+
 ev_status_t ev_announce_queue_init(ev_announce_queue_t *q,
                                    const ev_announce_queue_config_t *config)
 {
@@ -42,7 +62,7 @@ ev_status_t ev_announce_queue_reset(ev_announce_queue_t *q)
 ev_status_t ev_announce_queue_push(ev_announce_queue_t *q,
                                    const ev_announcement_t *a)
 {
-    uint32_t i, insert_at;
+    uint32_t i, old_sequence;
     ev_announcement_t copy;
 
     if (q == NULL || !q->initialized) return EV_STATUS_NOT_INITIALIZED;
@@ -53,12 +73,17 @@ ev_status_t ev_announce_queue_push(ev_announce_queue_t *q,
     copy = *a;
     queue_lock(q);
 
-    /* Replace a pending event with the same key rather than announcing stale
-     * balance/status information multiple times. Preserve its queue age. */
     if (copy.event_key != 0u) {
         for (i = 0u; i < q->count; ++i) {
             if (q->entries[i].event_key == copy.event_key) {
-                q->entries[i] = copy;
+                uint32_t j;
+                old_sequence = q->sequence[i];
+                for (j = i + 1u; j < q->count; ++j) {
+                    q->entries[j - 1u] = q->entries[j];
+                    q->sequence[j - 1u] = q->sequence[j];
+                }
+                --q->count;
+                insert_locked(q, &copy, old_sequence);
                 queue_unlock(q);
                 return EV_STATUS_OK;
             }
@@ -70,20 +95,7 @@ ev_status_t ev_announce_queue_push(ev_announce_queue_t *q,
         return EV_STATUS_BUSY;
     }
 
-    insert_at = q->count;
-    for (i = 0u; i < q->count; ++i) {
-        if (copy.priority > q->entries[i].priority) {
-            insert_at = i;
-            break;
-        }
-    }
-    for (i = q->count; i > insert_at; --i) {
-        q->entries[i] = q->entries[i - 1u];
-        q->sequence[i] = q->sequence[i - 1u];
-    }
-    q->entries[insert_at] = copy;
-    q->sequence[insert_at] = q->next_sequence++;
-    ++q->count;
+    insert_locked(q, &copy, q->next_sequence++);
     queue_unlock(q);
     return EV_STATUS_OK;
 }
