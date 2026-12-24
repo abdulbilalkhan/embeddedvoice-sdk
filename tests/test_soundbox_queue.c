@@ -27,14 +27,17 @@ int main(void)
     assert(ev_announce_queue_push(&q, &a) == EV_STATUS_OK);
     make_item(&a, 2u, 200u, "Refund processed");
     assert(ev_announce_queue_push(&q, &a) == EV_STATUS_OK);
-    make_item(&a, 1u, 20u, "Payment received: updated");
+
+    /* Coalescing updates the existing transaction and reorders it if its
+     * priority changes, without creating a duplicate queue entry. */
+    make_item(&a, 1u, 250u, "Payment received: updated");
     assert(ev_announce_queue_push(&q, &a) == EV_STATUS_OK);
     assert(ev_announce_queue_size(&q) == 2u);
     assert(ev_announce_queue_pop(&q, &out) == EV_STATUS_OK);
-    assert(out.event_key == 2u); /* Highest priority first. */
-    assert(ev_announce_queue_pop(&q, &out) == EV_STATUS_OK);
     assert(out.event_key == 1u);
     assert(strcmp(out.text, "Payment received: updated") == 0);
+    assert(ev_announce_queue_pop(&q, &out) == EV_STATUS_OK);
+    assert(out.event_key == 2u);
     assert(ev_announce_queue_pop(&q, &out) == EV_STATUS_NOT_SUPPORTED);
     return 0;
 }
