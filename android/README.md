@@ -1,20 +1,23 @@
 # Android POS integration
 
-The Android target should be distributed as an AAR with Kotlin and Java-friendly APIs, while the portable C core is packaged through the Android NDK per ABI (arm64-v8a first; armeabi-v7a only where required).
+A first Android library module now lives in `embeddedvoice-android/`. It exposes `EmbeddedVoiceTts`, a Kotlin facade over Android's system `TextToSpeech` engine. It supports asynchronous initialization, language selection, speech-rate configuration, queue/flush playback, utterance callbacks and deterministic shutdown.
 
-## Recommended engine path
+## Build
 
-- Android `TextToSpeech` for device-provided speech synthesis. Check initialization, installed voice data and language availability at runtime.
-- sherpa-onnx Android native libraries for offline ASR/TTS where device CPU/RAM budgets permit.
-- Android `AudioRecord` / `AudioTrack` or the POS vendor's audio service for PCM I/O.
-- Cloud adapters only behind a configurable provider interface with TLS, timeouts and explicit privacy policy.
+From the `android/` directory, with JDK 17 and Android SDK installed:
 
-## Integration checklist
+```sh
+gradle :embeddedvoice-android:assembleRelease
+```
 
-- Request `RECORD_AUDIO` only when microphone capture is used.
-- Handle Android runtime permission denial and lifecycle changes.
-- Do not initialize audio engines on the main/UI thread.
-- Keep transaction confirmation playback independent from network availability.
-- Test vendor-specific Android builds and audio focus/routing on actual terminals.
+The output AAR is generated under `embeddedvoice-android/build/outputs/aar/`.
 
-The Android AAR and NDK packaging are not yet included in this modernization increment. This document defines the integration contract; do not advertise Android artifacts as published until CI builds and device tests pass.
+## Runtime notes
+
+- The app must check voice/language availability on the actual terminal; speech data may need installation by the device vendor/user.
+- Android system TTS is a TTS engine only. It does not provide a guaranteed offline STT implementation.
+- If microphone recognition is needed, the host app must request `RECORD_AUDIO` at runtime and select a speech recognizer/provider explicitly.
+- Do not initialize or synthesize on the main thread for transaction-critical flows.
+- Device/vendor audio focus and routing policies remain the host application's responsibility.
+
+The Android module is not yet wired through JNI to the portable C backend registry, and no Android SDK build/device test has been run in this environment. Treat it as an initial usable Kotlin adapter, not a certified POS release.
